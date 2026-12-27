@@ -137,7 +137,6 @@
     }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-    /* Coming Soon Roadmap Card */
     .soon-head {
       font-size: 13px; font-weight: 700; color: #e2e8f0;
       margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
@@ -240,7 +239,6 @@
       <a id="dlAudio" class="dl-btn sec" download="codka_soomaali.wav">🎵 Kaydi Codka Keliya (WAV)</a>
     </section>
 
-    <!-- Adeegyada Soo Socda (Coming Soon) -->
     <section class="card">
       <div class="soon-head">🚀 Cusboonaysiinta Soo Socota</div>
       <div class="soon-item" data-soon="Codad Kala Duwan (Multi-Speaker)">
@@ -323,9 +321,44 @@
     }
     pitchSlider.addEventListener('input', updatePitchUI);
 
+    let asrPromise = null;
+    let currentDownloadPct = 10;
+
+    function getAsrEngine(onProgress) {
+      if (asrPromise) return asrPromise;
+      const files = new Map();
+      let useGPU = false;
+
+      asrPromise = (async () => {
+        if (!isIOS) {
+          try { if ('gpu' in navigator && await navigator.gpu.requestAdapter()) useGPU = true; } catch {}
+        }
+        return pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
+          device: useGPU ? 'webgpu' : 'wasm',
+          dtype: useGPU ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8',
+          progress_callback: (p) => {
+            if (p.file && p.total > 0) {
+              files.set(p.file, { loaded: p.loaded || 0, total: p.total });
+              let l = 0, t = 0;
+              for (const v of files.values()) { l += v.loaded; t += v.total; }
+              currentDownloadPct = 10 + (l / t) * 26;
+              if (onProgress) onProgress(currentDownloadPct);
+            }
+          }
+        });
+      })().catch((err) => {
+        asrPromise = null;
+        throw err;
+      });
+
+      return asrPromise;
+    }
+
     videoInput.addEventListener('change', () => {
       if (videoInput.files?.length) {
         fileNameEl.textContent = '✅ ' + videoInput.files[0].name;
+        // Gadaal ka sii diyaari inta qofku codka tijaabinayo
+        getAsrEngine().catch(() => {});
       }
     });
 
@@ -377,30 +410,6 @@
       } finally {
         await ctx.close();
       }
-    }
-
-    let asrEngine = null;
-    async function getAsrEngine() {
-      if (asrEngine) return asrEngine;
-      const files = new Map();
-      let useGPU = false;
-      if (!isIOS) {
-        try { if ('gpu' in navigator && await navigator.gpu.requestAdapter()) useGPU = true; } catch {}
-      }
-      asrEngine = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny.en', {
-        device: useGPU ? 'webgpu' : 'wasm',
-        dtype: useGPU ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8',
-        progress_callback: (p) => {
-          if (p.file && p.total > 0) {
-            files.set(p.file, { loaded: p.loaded || 0, total: p.total });
-            let l = 0, t = 0;
-            for (const v of files.values()) { l += v.loaded; t += v.total; }
-            const pct = 10 + (l / t) * 25;
-            setProgress(pct, 'Diyaarinaynaa adeeggaaga gaarka ah... ✨');
-          }
-        }
-      });
-      return asrEngine;
     }
 
     function trimSilence(arr, sr) {
@@ -470,33 +479,60 @@
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const playCtx = new AudioCtx({ sampleRate: 24000 });
+      let bootTimer = null;
 
       try {
         setProgress(6, 'Codka muuqaalkaaga ayaan dhagaysanaynaa... 🎧');
         const { samples: audio16k, duration } = await extract16kAudio(file);
-        const engine = await getAsrEngine();
 
-        setProgress(40, 'Hadalka ayaan qoraynaa si sax ah... ✍️');
-        const asrOut = await engine(audio16k, {
-          chunk_length_s: 30,
-          stride_length_s: 5,
-          return_timestamps: true
+        let visualPct = Math.max(14, currentDownloadPct);
+        setProgress(visualPct, 'Diyaarinaynaa adeeggaaga gaarka ah... ✨');
+        bootTimer = setInterval(() => {
+          visualPct = Math.min(42, Math.max(visualPct + 1, currentDownloadPct));
+          const msg = visualPct < 30
+            ? 'Diyaarinaynaa adeeggaaga gaarka ah... ✨'
+            : 'Wax yar sug, hadalka ayaan bilaabaynaa... 🌟';
+          setProgress(visualPct, msg);
+        }, 800);
+
+        const engine = await getAsrEngine((p) => {
+          visualPct = Math.max(visualPct, p);
+          setProgress(visualPct, 'Diyaarinaynaa adeeggaaga gaarka ah... ✨');
         });
+        clearInterval(bootTimer);
 
-        let segments = (asrOut.chunks || [])
-          .map(c => ({
-            start: c.timestamp?.[0] ?? 0,
-            end: c.timestamp?.[1] ?? duration,
-            text: (c.text || '').replace(/\[.*?\]/g, '').trim()
-          }))
-          .filter(s => s.text.length > 1);
+        // Qaybo 25 ilbiriqsi ah si shaashadda uusan u xirin
+        const winSamples = 16000 * 25;
+        const numWins = Math.ceil(audio16k.length / winSamples);
+        let segments = [];
 
-        if (!segments.length && asrOut.text?.trim()) {
-          segments = [{ start: 0, end: duration, text: asrOut.text.trim() }];
+        for (let w = 0; w < numWins; w++) {
+          const offsetSec = w * 25;
+          const slice = audio16k.subarray(w * winSamples, Math.min(audio16k.length, (w + 1) * winSamples));
+          const sliceDur = slice.length / 16000;
+
+          setProgress(44 + ((w / numWins) * 14), `Hadalka ayaan qoraynaa (${w + 1}/${numWins})... ✍️`);
+          await new Promise(r => setTimeout(r, 25));
+
+          const asrOut = await engine(slice, { return_timestamps: true });
+          const chunks = (asrOut.chunks || [])
+            .map(c => ({
+              start: offsetSec + (c.timestamp?.[0] ?? 0),
+              end: offsetSec + (c.timestamp?.[1] ?? sliceDur),
+              text: (c.text || '').replace(/\[.*?\]/g, '').trim()
+            }))
+            .filter(s => s.text.length > 1);
+
+          if (chunks.length) {
+            segments.push(...chunks);
+          } else if (asrOut.text?.trim()) {
+            segments.push({ start: offsetSec, end: offsetSec + sliceDur, text: asrOut.text.trim() });
+          }
         }
+
         if (!segments.length) throw new Error('Hadalkan lama maqlin');
 
-        setProgress(55, 'Waxaan u turjumaynaa Af-Soomaali qurux badan... 🌍');
+        setProgress(60, 'Waxaan u turjumaynaa Af-Soomaali qurux badan... 🌍');
         const trRes = await fetch('/api/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -515,8 +551,8 @@
           const soText = (translations[i] || '').trim();
           if (!soText) continue;
 
-          const pct = 62 + ((i / segments.length) * 34);
-          setProgress(pct, `Codka Soomaaliga ayaan la jaanqaadaynaa muuqaalka (${i + 1}/${segments.length})... 🎙️`);
+          const pct = 64 + ((i / segments.length) * 32);
+          setProgress(pct, `Codka Soomaaliga ayaan la jaanqaadaynaa (${i + 1}/${segments.length})... 🎙️`);
 
           const targetDur = Math.max(0.6, seg.end - seg.start);
           let clip = await fetchTTS(soText, pitch, 0, playCtx);
@@ -552,6 +588,7 @@
         setProgress(100, 'Hawshu si qurux badan bay u dhammaatay! 🎉');
         showToast('Muuqaalkaagii waa diyaar! Riix Play ▶');
       } catch (err) {
+        clearInterval(bootTimer);
         console.error(err);
         progressBox.classList.remove('show');
         showToast('Cilad yar baa dhacday, mar kale isku day 🙏');
