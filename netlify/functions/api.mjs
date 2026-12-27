@@ -28,21 +28,40 @@ async function synthMuuse(text, pitchHz = 0, ratePct = 0) {
   return Buffer.concat(chunks);
 }
 
-async function translateEnToSo(text) {
+// Habka Deep Translator: Google Translate -> Automatic Fallback to MyMemory
+async function deepTranslateEnToSo(text) {
   const clean = (text || '').trim();
   if (!clean) return '';
+
+  // 1. Google Translator
   try {
-    const url =
+    const gUrl =
       'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=so&dt=t&q=' +
       encodeURIComponent(clean);
-    const res = await fetch(url);
-    if (!res.ok) return clean;
-    const data = await res.json();
-    if (Array.isArray(data) && Array.isArray(data[0])) {
-      const out = data[0].map((part) => part?.[0] || '').join('').trim();
+    const gRes = await fetch(gUrl);
+    if (gRes.ok) {
+      const data = await gRes.json();
+      if (Array.isArray(data) && Array.isArray(data[0])) {
+        const out = data[0].map((part) => part?.[0] || '').join('').trim();
+        if (out) return out;
+      }
+    }
+  } catch {}
+
+  // 2. MyMemory Fallback (haddii Google xirmo/mashquulo)
+  try {
+    const mUrl =
+      'https://api.mymemory.translated.net/get?q=' +
+      encodeURIComponent(clean.slice(0, 480)) +
+      '&langpair=en|so';
+    const mRes = await fetch(mUrl);
+    if (mRes.ok) {
+      const mData = await mRes.json();
+      const out = mData?.responseData?.translatedText?.trim();
       if (out) return out;
     }
   } catch {}
+
   return clean;
 }
 
@@ -63,7 +82,7 @@ export default async (req) => {
 
     if (path.endsWith('/translate') && req.method === 'POST') {
       const { sentences = [] } = await req.json();
-      const translations = await Promise.all(sentences.map((s) => translateEnToSo(s)));
+      const translations = await Promise.all(sentences.map((s) => deepTranslateEnToSo(s)));
       return Response.json({ translations });
     }
 
