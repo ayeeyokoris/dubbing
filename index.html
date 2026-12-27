@@ -12,6 +12,7 @@
       --accent: #8b5cf6;
       --accent2: #06b6d4;
       --green: #10b981;
+      --amber: #f59e0b;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
@@ -136,6 +137,26 @@
     }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
+    /* Coming Soon Roadmap Card */
+    .soon-head {
+      font-size: 13px; font-weight: 700; color: #e2e8f0;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+    }
+    .soon-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 12px; border-radius: 14px; background: rgba(0,0,0,0.28);
+      border: 1px solid var(--border); margin-top: 8px; cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .soon-item:hover { border-color: rgba(245, 158, 11, 0.45); }
+    .soon-title { font-size: 13px; font-weight: 700; color: #f8fafc; }
+    .soon-desc { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+    .soon-pill {
+      flex-shrink: 0; padding: 4px 9px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      background: rgba(245, 158, 11, 0.16); color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35); text-transform: uppercase;
+    }
+
     #resultCard { display: none; }
     video { width: 100%; border-radius: 14px; background: #000; margin-bottom: 10px; }
     .sync-note { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 10px; }
@@ -218,6 +239,25 @@
       <button id="exportMp4Btn" class="dl-btn" type="button">🎬 Diyaari & Kaydi Muuqaal (MP4)</button>
       <a id="dlAudio" class="dl-btn sec" download="codka_soomaali.wav">🎵 Kaydi Codka Keliya (WAV)</a>
     </section>
+
+    <!-- Adeegyada Soo Socda (Coming Soon) -->
+    <section class="card">
+      <div class="soon-head">🚀 Cusboonaysiinta Soo Socota</div>
+      <div class="soon-item" data-soon="Codad Kala Duwan (Multi-Speaker)">
+        <div>
+          <div class="soon-title">👥 Turjumaad Codad Badan leh (Multi-Speaker)</div>
+          <div class="soon-desc">Muuqaallada dadka badani ku hadlayaan qof walba codkiisa gaarka ah ayaa loo samayn doonaa.</div>
+        </div>
+        <span class="soon-pill">Soo Socota</span>
+      </div>
+      <div class="soon-item" data-soon="Turjumaad Tayo Sare leh">
+        <div>
+          <div class="soon-title">💎 Turjumaadda Tayada Sare leh</div>
+          <div class="soon-desc">Turjumaad si qoto dheer u fahmaysa macnaha, kaftanka, iyo dareenka hadalka.</div>
+        </div>
+        <span class="soon-pill">Soo Socota</span>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="toast">Waa diyaar! 🎉</div>
@@ -259,6 +299,12 @@
       setTimeout(() => toast.classList.remove('show'), 2600);
     }
 
+    document.querySelectorAll('.soon-item').forEach((el) => {
+      el.addEventListener('click', () => {
+        showToast(`${el.dataset.soon} — Dhawaan way soo socotaa! 🚀`);
+      });
+    });
+
     function setProgress(pct, msg) {
       progressBox.classList.add('show');
       const clean = Math.max(0, Math.min(100, Math.round(pct)));
@@ -283,7 +329,6 @@
       }
     });
 
-    // Isku xir Video-ga iyo Codka Soomaaliga toos shaashadda dhexdeeda
     outVideo.addEventListener('play', () => {
       dubAudio.currentTime = outVideo.currentTime;
       dubAudio.play().catch(() => {});
@@ -294,7 +339,6 @@
     });
     outVideo.addEventListener('ended', () => dubAudio.pause());
 
-    // Tijaabada Codka ka hor turjumaadda
     previewBtn.addEventListener('click', async () => {
       previewBtn.disabled = true;
       previewBtn.textContent = '⏳ Codka waa la diyaarinayaa...';
@@ -517,7 +561,6 @@
       }
     });
 
-    // Soo saarista Video MP4 isku xiran
     exportMp4Btn.addEventListener('click', async () => {
       if (!currentVideoFile || !currentDubWavBlob) return;
       exportMp4Btn.disabled = true;
