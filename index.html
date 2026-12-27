@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Muuqaal Turjume — Af-Soomaali</title>
+  <style>
+    :root {
+      --bg: #070913;
+      --card: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #8b5cf6;
+      --accent2: #06b6d4;
+      --green: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100vh; padding: 20px 16px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; overflow-x: hidden;
+    }
+    .glow-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .blob {
+      position: absolute; width: 290px; height: 290px; border-radius: 50%;
+      filter: blur(85px); opacity: 0.32; animation: floatBlob 10s ease-in-out infinite alternate;
+    }
+    .blob.one { background: #8b5cf6; top: -60px; left: -60px; }
+    .blob.two { background: #06b6d4; bottom: -60px; right: -60px; animation-delay: -5s; }
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(25px, 25px) scale(1.12); }
+    }
+
+    .app { width: 100%; max-width: 470px; animation: fadeIn 0.6s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .header { text-align: center; margin-bottom: 20px; }
+    .pill-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(139, 92, 246, 0.16); color: #ddd6fe;
+      border: 1px solid rgba(139, 92, 246, 0.35); margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 6px; font-size: 26px; font-weight: 800; letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff 30%, #c4b5fd 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+    .card {
+      background: var(--card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 22px; padding: 18px;
+      margin-bottom: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+    }
+
+    .dropzone {
+      display: block; width: 100%; padding: 22px 14px; text-align: center;
+      border-radius: 16px; border: 1.5px dashed rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.02); cursor: pointer; transition: all 0.2s;
+    }
+    .dropzone:hover { border-color: var(--accent2); background: rgba(6,182,212,0.05); }
+    .dropzone input { display: none; }
+    .drop-icon { font-size: 30px; margin-bottom: 6px; }
+    .drop-title { font-size: 15px; font-weight: 700; color: #f1f5f9; word-break: break-word; }
+    .drop-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .pitch-box {
+      margin-top: 16px; padding: 14px; border-radius: 16px;
+      background: rgba(0,0,0,0.28); border: 1px solid var(--border);
+    }
+    .pitch-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 700; margin-bottom: 10px;
+    }
+    .pitch-badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px;
+      background: rgba(6,182,212,0.16); color: #67e8f9;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent2); cursor: pointer; }
+    .pitch-scale {
+      display: flex; justify-content: space-between;
+      font-size: 11px; color: var(--muted); margin-top: 4px;
+    }
+    .btn-preview {
+      width: 100%; margin-top: 10px; padding: 10px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.07);
+      color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-preview:disabled { opacity: 0.5; }
+    #previewAudio { width: 100%; margin-top: 10px; display: none; }
+
+    .btn-main {
+      width: 100%; padding: 16px; margin-top: 14px; border-radius: 16px; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 10px 28px rgba(139, 92, 246, 0.35);
+      transition: transform 0.15s ease, opacity 0.2s;
+    }
+    .btn-main:active { transform: scale(0.98); }
+    .btn-main:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+
+    .progress-box {
+      display: none; margin-top: 14px; padding: 14px; border-radius: 16px;
+      background: rgba(0,0,0,0.3); border: 1px solid var(--border); animation: fadeIn 0.3s ease;
+    }
+    .progress-box.show { display: block; }
+    .prog-top {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 600; margin-bottom: 10px;
+    }
+    .prog-msg { display: flex; align-items: center; gap: 8px; color: #e2e8f0; }
+    .prog-pct { color: #67e8f9; font-variant-numeric: tabular-nums; }
+    .eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 14px; }
+    .eq span {
+      width: 3px; background: #67e8f9; border-radius: 2px;
+      animation: eqDance 0.9s ease-in-out infinite;
+    }
+    .eq span:nth-child(2) { animation-delay: 0.15s; }
+    .eq span:nth-child(3) { animation-delay: 0.3s; }
+    .eq span:nth-child(4) { animation-delay: 0.45s; }
+    @keyframes eqDance { 0%, 100% { height: 4px; opacity: 0.5; } 50% { height: 14px; opacity: 1; } }
+
+    .bar-track {
+      width: 100%; height: 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent));
+      background-size: 200% 100%; animation: shimmer 2s linear infinite;
+      transition: width 0.35s ease;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    #resultCard { display: none; }
+    video { width: 100%; border-radius: 14px; background: #000; margin-bottom: 10px; }
+    .sync-note { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 10px; }
+    .dl-btn {
+      display: block; width: 100%; text-align: center; padding: 13px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--green), #059669);
+      color: #052e16; font-weight: 800; font-size: 14px; text-decoration: none;
+      margin-top: 8px; border: none; cursor: pointer;
+    }
+    .dl-btn.sec {
+      background: rgba(255,255,255,0.08); color: #fff; border: 1px solid var(--border);
+    }
+    .dl-btn:disabled { opacity: 0.5; }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #10b981; color: #052e16; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: all 0.3s ease; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="glow-bg">
+    <div class="blob one"></div>
+    <div class="blob two"></div>
+  </div>
+
+  <main class="app">
+    <header class="header">
+      <div class="pill-tag">🎬 Af-Ingiriis → Af-Soomaali</div>
+      <h1>Muuqaal Turjume</h1>
+      <p class="subtitle">Muuqaalkaaga Ingiriiska ah u beddel Af-Soomaali dabiici ah oo codkiisu la socdo muuqaalka.</p>
+    </header>
+
+    <section class="card">
+      <label class="dropzone" for="videoInput">
+        <input type="file" id="videoInput" accept="video/*" />
+        <div class="drop-icon">🎬</div>
+        <div class="drop-title" id="fileName">Dooro Muuqaal (Video)</div>
+        <div class="drop-sub">Taabo halkan si aad uga soo xulato taleefankaaga</div>
+      </label>
+
+      <div class="pitch-box">
+        <div class="pitch-head">
+          <span>🎛️ Nooca Codka</span>
+          <span id="pitchLabel" class="pitch-badge">Dhexdhexaad</span>
+        </div>
+        <input type="range" id="pitchSlider" min="-30" max="30" step="2" value="0" />
+        <div class="pitch-scale">
+          <span>Cod Qaro Weyn</span>
+          <span>Caadi</span>
+          <span>Cod Khafiif ah</span>
+        </div>
+        <button id="previewBtn" class="btn-preview" type="button">🔊 Dhagayso Tijaabada Codka</button>
+        <audio id="previewAudio" controls></audio>
+      </div>
+
+      <button id="runBtn" class="btn-main" type="button">✨ U Beddel Af-Soomaali</button>
+
+      <div id="progressBox" class="progress-box">
+        <div class="prog-top">
+          <div class="prog-msg">
+            <div class="eq"><span></span><span></span><span></span><span></span></div>
+            <span id="progText">Diyaarinaynaa...</span>
+          </div>
+          <span id="progPct" class="prog-pct">0%</span>
+        </div>
+        <div class="bar-track">
+          <div id="barFill" class="bar-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultCard" class="card">
+      <video id="outVideo" controls playsinline muted></video>
+      <audio id="dubAudio" style="display:none;"></audio>
+      <div class="sync-note">▶️ Riix Play si aad toos ugu daawato muuqaalka oo Af-Soomaali ku hadlaya</div>
+      <button id="exportMp4Btn" class="dl-btn" type="button">🎬 Diyaari & Kaydi Muuqaal (MP4)</button>
+      <a id="dlAudio" class="dl-btn sec" download="codka_soomaali.wav">🎵 Kaydi Codka Keliya (WAV)</a>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">Waa diyaar! 🎉</div>
+
+  <script type="module">
+    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
+
+    env.allowLocalModels = false;
+    env.backends.onnx.wasm.numThreads = 1;
+    env.backends.onnx.wasm.proxy = false;
+
+    const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    const videoInput = document.getElementById('videoInput');
+    const fileNameEl = document.getElementById('fileName');
+    const pitchSlider = document.getElementById('pitchSlider');
+    const pitchLabel = document.getElementById('pitchLabel');
+    const previewBtn = document.getElementById('previewBtn');
+    const previewAudio = document.getElementById('previewAudio');
+    const runBtn = document.getElementById('runBtn');
+    const progressBox = document.getElementById('progressBox');
+    const progText = document.getElementById('progText');
+    const progPct = document.getElementById('progPct');
+    const barFill = document.getElementById('barFill');
+    const resultCard = document.getElementById('resultCard');
+    const outVideo = document.getElementById('outVideo');
+    const dubAudio = document.getElementById('dubAudio');
+    const exportMp4Btn = document.getElementById('exportMp4Btn');
+    const dlAudio = document.getElementById('dlAudio');
+    const toast = document.getElementById('toast');
+
+    let currentVideoFile = null;
+    let currentDubWavBlob = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function setProgress(pct, msg) {
+      progressBox.classList.add('show');
+      const clean = Math.max(0, Math.min(100, Math.round(pct)));
+      barFill.style.width = clean + '%';
+      progPct.textContent = clean + '%';
+      if (msg) progText.textContent = msg;
+    }
+
+    function updatePitchUI() {
+      const val = Number(pitchSlider.value);
+      if (val <= -12) pitchLabel.textContent = 'Aad u Qaro Weyn';
+      else if (val < 0) pitchLabel.textContent = 'Yara Qaro Weyn';
+      else if (val === 0) pitchLabel.textContent = 'Dhexdhexaad';
+      else if (val < 12) pitchLabel.textContent = 'Yara Khafiif';
+      else pitchLabel.textContent = 'Aad u Khafiif';
+    }
+    pitchSlider.addEventListener('input', updatePitchUI);
+
+    videoInput.addEventListener('change', () => {
+      if (videoInput.files?.length) {
+        fileNameEl.textContent = '✅ ' + videoInput.files[0].name;
+      }
+    });
+
+    // Isku xir Video-ga iyo Codka Soomaaliga toos shaashadda dhexdeeda
+    outVideo.addEventListener('play', () => {
+      dubAudio.currentTime = outVideo.currentTime;
+      dubAudio.play().catch(() => {});
+    });
+    outVideo.addEventListener('pause', () => dubAudio.pause());
+    outVideo.addEventListener('seeking', () => {
+      dubAudio.currentTime = outVideo.currentTime;
+    });
+    outVideo.addEventListener('ended', () => dubAudio.pause());
+
+    // Tijaabada Codka ka hor turjumaadda
+    previewBtn.addEventListener('click', async () => {
+      previewBtn.disabled = true;
+      previewBtn.textContent = '⏳ Codka waa la diyaarinayaa...';
+      try {
+        const res = await fetch(`/api/preview?pitch=${pitchSlider.value}`);
+        if (!res.ok) throw new Error();
+        const blob = await res.blob();
+        previewAudio.src = URL.createObjectURL(blob);
+        previewAudio.style.display = 'block';
+        await previewAudio.play();
+      } catch {
+        showToast('Codka tijaabada lama heli karin hadda 🙏');
+      } finally {
+        previewBtn.disabled = false;
+        previewBtn.textContent = '🔊 Dhagayso Tijaabada Codka';
+      }
+    });
+
+    async function extract16kAudio(file) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      try {
+        let ab = await file.arrayBuffer();
+        let decoded = await ctx.decodeAudioData(ab);
+        ab = null;
+        const dur = decoded.duration;
+        const rate = 16000;
+        const offline = new OfflineAudioContext(1, Math.ceil(dur * rate), rate);
+        const src = offline.createBufferSource();
+        src.buffer = decoded;
+        src.connect(offline.destination);
+        src.start(0);
+        const rendered = await offline.startRendering();
+        decoded = null;
+        return { samples: new Float32Array(rendered.getChannelData(0)), duration: dur };
+      } finally {
+        await ctx.close();
+      }
+    }
+
+    let asrEngine = null;
+    async function getAsrEngine() {
+      if (asrEngine) return asrEngine;
+      const files = new Map();
+      let useGPU = false;
+      if (!isIOS) {
+        try { if ('gpu' in navigator && await navigator.gpu.requestAdapter()) useGPU = true; } catch {}
+      }
+      asrEngine = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny.en', {
+        device: useGPU ? 'webgpu' : 'wasm',
+        dtype: useGPU ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8',
+        progress_callback: (p) => {
+          if (p.file && p.total > 0) {
+            files.set(p.file, { loaded: p.loaded || 0, total: p.total });
+            let l = 0, t = 0;
+            for (const v of files.values()) { l += v.loaded; t += v.total; }
+            const pct = 10 + (l / t) * 25;
+            setProgress(pct, 'Diyaarinaynaa adeeggaaga gaarka ah... ✨');
+          }
+        }
+      });
+      return asrEngine;
+    }
+
+    function trimSilence(arr, sr) {
+      const thresh = 0.004;
+      let start = 0;
+      let end = arr.length - 1;
+      while (start < end && Math.abs(arr[start]) < thresh) start++;
+      while (end > start && Math.abs(arr[end]) < thresh) end--;
+      const pad = Math.floor(0.02 * sr);
+      start = Math.max(0, start - pad);
+      end = Math.min(arr.length - 1, end + pad);
+      return arr.slice(start, end + 1);
+    }
+
+    function float32ToWavBlob(samples, sampleRate) {
+      const dataSize = samples.length * 2;
+      const buf = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buf);
+      const write = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+      write(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      write(8, 'WAVE');
+      write(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      write(36, 'data');
+      view.setUint32(40, dataSize, true);
+      let off = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        off += 2;
+      }
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    async function fetchTTS(text, pitch, rate, audioCtx) {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, pitch, rate })
+      });
+      if (!res.ok) throw new Error('TTS failed');
+      const ab = await res.arrayBuffer();
+      const decoded = await audioCtx.decodeAudioData(ab);
+      const mono = decoded.getChannelData(0);
+      return { samples: trimSilence(mono, decoded.sampleRate), sampleRate: decoded.sampleRate };
+    }
+
+    runBtn.addEventListener('click', async () => {
+      const file = videoInput.files?.[0];
+      if (!file) {
+        showToast('Marka hore soo xulo muuqaal ✨');
+        return;
+      }
+
+      currentVideoFile = file;
+      currentDubWavBlob = null;
+      runBtn.disabled = true;
+      resultCard.style.display = 'none';
+      const pitch = Number(pitchSlider.value);
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const playCtx = new AudioCtx({ sampleRate: 24000 });
+
+      try {
+        setProgress(6, 'Codka muuqaalkaaga ayaan dhagaysanaynaa... 🎧');
+        const { samples: audio16k, duration } = await extract16kAudio(file);
+        const engine = await getAsrEngine();
+
+        setProgress(40, 'Hadalka ayaan qoraynaa si sax ah... ✍️');
+        const asrOut = await engine(audio16k, {
+          chunk_length_s: 30,
+          stride_length_s: 5,
+          return_timestamps: true
+        });
+
+        let segments = (asrOut.chunks || [])
+          .map(c => ({
+            start: c.timestamp?.[0] ?? 0,
+            end: c.timestamp?.[1] ?? duration,
+            text: (c.text || '').replace(/\[.*?\]/g, '').trim()
+          }))
+          .filter(s => s.text.length > 1);
+
+        if (!segments.length && asrOut.text?.trim()) {
+          segments = [{ start: 0, end: duration, text: asrOut.text.trim() }];
+        }
+        if (!segments.length) throw new Error('Hadalkan lama maqlin');
+
+        setProgress(55, 'Waxaan u turjumaynaa Af-Soomaali qurux badan... 🌍');
+        const trRes = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sentences: segments.map(s => s.text) })
+        });
+        if (!trRes.ok) throw new Error('Translate failed');
+        const trData = await trRes.json();
+        const translations = trData.translations || segments.map(s => s.text);
+
+        const outSr = playCtx.sampleRate;
+        let master = new Float32Array(Math.ceil((duration + 1.5) * outSr));
+        let writeCursor = 0;
+
+        for (let i = 0; i < segments.length; i++) {
+          const seg = segments[i];
+          const soText = (translations[i] || '').trim();
+          if (!soText) continue;
+
+          const pct = 62 + ((i / segments.length) * 34);
+          setProgress(pct, `Codka Soomaaliga ayaan la jaanqaadaynaa muuqaalka (${i + 1}/${segments.length})... 🎙️`);
+
+          const targetDur = Math.max(0.6, seg.end - seg.start);
+          let clip = await fetchTTS(soText, pitch, 0, playCtx);
+          const spokenDur = clip.samples.length / clip.sampleRate;
+          const ratio = spokenDur / targetDur;
+
+          if (ratio > 1.07 || ratio < 0.90) {
+            const ratePct = Math.max(-25, Math.min(60, Math.round((ratio - 1) * 100)));
+            clip = await fetchTTS(soText, pitch, ratePct, playCtx);
+          }
+
+          const startPos = Math.max(Math.floor(seg.start * outSr), writeCursor);
+          const neededLen = startPos + clip.samples.length + Math.floor(0.2 * outSr);
+          if (neededLen > master.length) {
+            const grown = new Float32Array(neededLen);
+            grown.set(master);
+            master = grown;
+          }
+
+          for (let j = 0; j < clip.samples.length; j++) {
+            master[startPos + j] = clip.samples[j];
+          }
+          writeCursor = startPos + clip.samples.length + Math.floor(0.05 * outSr);
+        }
+
+        currentDubWavBlob = float32ToWavBlob(master, outSr);
+        const audioUrl = URL.createObjectURL(currentDubWavBlob);
+        dubAudio.src = audioUrl;
+        dlAudio.href = audioUrl;
+        outVideo.src = URL.createObjectURL(file);
+
+        resultCard.style.display = 'block';
+        setProgress(100, 'Hawshu si qurux badan bay u dhammaatay! 🎉');
+        showToast('Muuqaalkaagii waa diyaar! Riix Play ▶');
+      } catch (err) {
+        console.error(err);
+        progressBox.classList.remove('show');
+        showToast('Cilad yar baa dhacday, mar kale isku day 🙏');
+      } finally {
+        await playCtx.close();
+        runBtn.disabled = false;
+      }
+    });
+
+    // Soo saarista Video MP4 isku xiran
+    exportMp4Btn.addEventListener('click', async () => {
+      if (!currentVideoFile || !currentDubWavBlob) return;
+      exportMp4Btn.disabled = true;
+      exportMp4Btn.textContent = '⏳ Diyaarinayaa MP4...';
+      try {
+        const mod = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.js');
+        const createFFmpegCore = mod.default;
+        const core = await createFFmpegCore({
+          locateFile: (p) => `https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/${p}`
+        });
+
+        const vBytes = new Uint8Array(await currentVideoFile.arrayBuffer());
+        const aBytes = new Uint8Array(await currentDubWavBlob.arrayBuffer());
+        core.FS.writeFile('in.mp4', vBytes);
+        core.FS.writeFile('dub.wav', aBytes);
+        core.exec('-y', '-i', 'in.mp4', '-i', 'dub.wav', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-map', '0:v:0', '-map', '1:a:0', '-shortest', 'out.mp4');
+
+        const outBytes = core.FS.readFile('out.mp4');
+        const mp4Blob = new Blob([outBytes.buffer], { type: 'video/mp4' });
+        const url = URL.createObjectURL(mp4Blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'muuqaal_soomaali.mp4';
+        a.click();
+        showToast('Muuqaalka MP4 waa la kaydiyay! 🎉');
+      } catch (err) {
+        console.error(err);
+        showToast('Muuqaalkan wuu weyn yahay, kaydi codka WAV 🙏');
+      } finally {
+        exportMp4Btn.disabled = false;
+        exportMp4Btn.textContent = '🎬 Diyaari & Kaydi Muuqaal (MP4)';
+      }
+    });
+  </script>
+</body>
+</html>
